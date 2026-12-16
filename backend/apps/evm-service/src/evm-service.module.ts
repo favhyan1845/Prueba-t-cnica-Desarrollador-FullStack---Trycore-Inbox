@@ -14,8 +14,7 @@ import { Project, ProjectSchema } from './projects/schemas/project.schema';
     MongooseModule.forRootAsync({
       inject: [ConfigService],
       useFactory: (configService: ConfigService) => ({
-        uri:
-          configService.get<string>('MONGODB_URI') ?? 'mongodb://localhost:27017/trycore_evm',
+        uri: configService.get<string>('MONGODB_URI') ?? 'mongodb://localhost:27017/trycore_evm',
       }),
     }),
     MongooseModule.forFeature([

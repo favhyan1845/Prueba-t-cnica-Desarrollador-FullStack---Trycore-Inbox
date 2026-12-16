@@ -51,12 +51,7 @@ export class EvmCalculatorService {
       { bac: 0, pv: 0, ev: 0, ac: 0 },
     );
 
-    const metrics = this.computeMetricsFromTotals(
-      totals.bac,
-      totals.pv,
-      totals.ev,
-      totals.ac,
-    );
+    const metrics = this.computeMetricsFromTotals(totals.bac, totals.pv, totals.ev, totals.ac);
 
     return {
       ...metrics,

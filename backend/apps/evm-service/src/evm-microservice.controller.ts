@@ -37,9 +37,7 @@ export class EvmMicroserviceController {
   }
 
   @MessagePattern(EVM_PATTERNS.PROJECTS_UPDATE)
-  updateProject(
-    @Payload() payload: { id: string; dto: UpdateProjectDto },
-  ): Promise<ProjectDetail> {
+  updateProject(@Payload() payload: { id: string; dto: UpdateProjectDto }): Promise<ProjectDetail> {
     return this.projectsService.updateProject(payload.id, payload.dto);
   }
 
@@ -56,9 +54,7 @@ export class EvmMicroserviceController {
   }
 
   @MessagePattern(EVM_PATTERNS.ACTIVITIES_FIND_BY_PROJECT)
-  findActivitiesByProject(
-    @Payload() payload: { projectId: string },
-  ): Promise<ActivityWithEvm[]> {
+  findActivitiesByProject(@Payload() payload: { projectId: string }): Promise<ActivityWithEvm[]> {
     return this.activitiesService.findActivitiesByProject(payload.projectId);
   }
 

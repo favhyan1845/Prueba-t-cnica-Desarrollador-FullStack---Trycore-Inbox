@@ -120,10 +120,7 @@ export class ProjectsDomainService {
     return map;
   }
 
-  private toProjectDetail(
-    project: ProjectDocument,
-    activities: ActivityDocument[],
-  ): ProjectDetail {
+  private toProjectDetail(project: ProjectDocument, activities: ActivityDocument[]): ProjectDetail {
     const mappedActivities: ActivityWithEvm[] = activities.map((activity) => ({
       id: activity.id,
       projectId: activity.projectId.toString(),

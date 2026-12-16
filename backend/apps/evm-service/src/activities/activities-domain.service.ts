@@ -1,12 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
-import {
-  ActivityWithEvm,
-  CreateActivityDto,
-  DeleteResult,
-  UpdateActivityDto,
-} from '@app/shared';
+import { ActivityWithEvm, CreateActivityDto, DeleteResult, UpdateActivityDto } from '@app/shared';
 import { buildNotFoundRpcException, ensureValidObjectId } from '../common/object-id.util';
 import { EvmCalculatorService } from '../evm/evm-calculator.service';
 import { Project, ProjectDocument } from '../projects/schemas/project.schema';
