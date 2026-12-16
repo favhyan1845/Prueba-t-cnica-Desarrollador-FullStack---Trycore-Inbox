@@ -1,0 +1,61 @@
+# Private explanation and personal study notes (must NOT be pushed)
+GUIA_FASE_0_EXPLICACION.md
+docs/private/
+*.private.md
+
+# Dependencies
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Build outputs
+dist/
+build/
+*.tsbuildinfo
+.nest/
+
+# React Native / Expo / Metro
+.expo/
+.expo-shared/
+web-build/
+android/app/build/
+ios/build/
+ios/Pods/
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+*.orig.*
+
+# Testing and coverage
+coverage/
+.nyc_output/
+junit.xml
+
+# Environment variables and secrets (Vault / local)
+.env
+.env.local
+.env.*.local
+!.env.example
+vault/data/
+*.pem
+
+# Local MongoDB / Docker volumes
+data/db/
+mongo-data/
+
+# Logs
+logs/
+*.log
+
+# OS and IDE files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.swp
+*.swo
