@@ -23,7 +23,25 @@ Este documento registra de manera cronológica y honesta el uso de herramientas 
 quiero que leas el readme y ejecutes la fase 0, cuando la crees con el paso a paso de lo que se debe realizar, ve cargando commits y un documento de explicacion el cual no debe cargarse se usaria .gitignore
 ```
 
-*(Los prompts de las Fases 1, 2, 3 y 4 se agregarán textualmente aquí a medida que se ejecuten.)*
+### Fase 1 — Backend
+
+**Prompt #2 (Verificación de estado de HU-02 en Jira):**
+```text
+ya termine de realizar la importacion a Jira, revisando la HU-02, veo que hay 3 sub task estas ya estan hechas?
+
+SUB-02.1: Implementar motor de cálculo EVM por actividad y consolidado.
+
+SUB-02.2: Implementar reglas de interpretación de CPI y SPI.
+
+SUB-02.3: Escribir pruebas unitarias cubriendo todos los escenarios validados manualmente.
+```
+
+**Prompt #3 (Inicio de implementación de Fase 1 — Backend NestJS + Microservicios + MongoDB + EVM):**
+```text
+inicia realizando la fase 1
+```
+
+*(Los prompts de las Fases 2, 3 y 4 se agregarán textualmente aquí a medida que se ejecuten.)*
 
 ---
 
@@ -68,14 +86,20 @@ Los casos numéricos completos calculados manualmente están documentados en `do
 
 ## 5. Decisión de arquitectura tomada de forma independiente
 
-*(Pendiente — se documentará durante las Fases 1–3.)*
+- **Monorepo NestJS con API Gateway HTTP + Microservicio de Dominio EVM por TCP (`backend/apps/api-gateway`, `backend/apps/evm-service`, `backend/libs/shared`)**:
+  - Se separó la exposición REST, validación de DTOs (`ValidationPipe`), documentación OpenAPI (`/api-docs`) y mapeo de errores HTTP en un **API Gateway**, desacoplado de la persistencia MongoDB (Mongoose) y del cálculo EVM en el **EVM Microservice** vía `Transport.TCP`.
+  - Dentro de `evm-service`, el motor matemático `EvmCalculatorService` quedó completamente aislado de Mongoose y de los controladores RPC para poder probarlo como lógica pura determinista.
+  - Se centralizaron contratos, DTOs, constantes y mensajes de interpretación en `@app/shared` para evitar duplicación y números/strings mágicos.
 
 ---
 
 ## 6. Verificación de cálculos y pruebas
 
 - **Fase 0**: Se verificaron manualmente 4 escenarios numéricos (saludable, crítico, multi-actividad mixto y casos borde) y se contrastaron aritméticamente mediante cálculo independiente en `docs/evm-manual-validation.md`.
-- **Fases 1–4**: *(Pendiente — pruebas unitarias con cobertura ≥ 80% sobre lógica EVM y pruebas de integración por endpoint).*
+- **Fase 1**:
+  - Pruebas unitarias (`npm run test:cov`): 4 suites, 26 pruebas pasando, cobertura > 95% sobre lógica de negocio (`EvmCalculatorService` con 100% de sentencias/funciones/líneas).
+  - Pruebas de integración (`npm run test:e2e`): `MongoMemoryServer` + microservicio TCP real + `api-gateway` HTTP validando `/api/health`, `/api-docs-json`, CRUD completo de proyectos y actividades, cálculo consolidado de 3 actividades, cascada de eliminación y errores `400`/`404`.
+  - Calidad estática: `npm run lint` (ESLint + Prettier) y `npm run build` sin errores.
 
 ---
 
