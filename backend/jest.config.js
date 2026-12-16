@@ -9,6 +9,8 @@ module.exports = {
     'apps/**/src/**/*.ts',
     'libs/**/src/**/*.ts',
     '!**/*.module.ts',
+    '!**/*.controller.ts',
+    '!**/app.setup.ts',
     '!**/main.ts',
     '!**/index.ts',
     '!**/*.dto.ts',
