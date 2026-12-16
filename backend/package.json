@@ -13,7 +13,7 @@
     "start:gateway": "nest start api-gateway",
     "start:gateway:dev": "nest start api-gateway --watch",
     "start:dev": "concurrently -n evm,gateway -c blue,green \"npm run start:evm:dev\" \"npm run start:gateway:dev\"",
-    "start:prod": "concurrently -n evm,gateway -c blue,green \"node dist/apps/evm-service/main.js\" \"node dist/apps/api-gateway/main.js\"",
+    "start:prod": "concurrently -n evm,gateway -c blue,green \"node dist/apps/evm-service/apps/evm-service/src/main.js\" \"node dist/apps/api-gateway/apps/api-gateway/src/main.js\"",
     "test": "jest",
     "test:watch": "jest --watch",
     "test:cov": "jest --coverage",
