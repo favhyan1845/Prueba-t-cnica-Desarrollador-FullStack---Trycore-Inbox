@@ -21,7 +21,15 @@ export function configureGatewayApp(app: INestApplication): void {
   const swaggerConfig = new DocumentBuilder()
     .setTitle('Trycore EVM API')
     .setDescription(
-      'API REST con arquitectura de microservicios para gestión de proyectos, actividades y cálculo de indicadores de Valor Ganado (PMI EVM).',
+      [
+        'API REST con arquitectura de microservicios para gestión de proyectos, actividades y cálculo de indicadores de Valor Ganado (PMI EVM).',
+        '',
+        '### Convenciones EVM del contrato',
+        '- **Consolidación por sumatorias (no promedios)**: Se suman `BAC`, `PV`, `EV` y `AC` de todas las actividades del proyecto y sobre esos totales se calculan `CPI = ΣEV / ΣAC`, `SPI = ΣEV / ΣPV` y `EAC = ΣBAC / CPI`.',
+        '- **Convención `null` vs `0` ante datos insuficientes**:',
+        '  - Se retorna `null` cuando el denominador es `0` o el proyecto no tiene actividades (`AC = 0` → `cpi/eac/vac = null`; `PV = 0` → `spi = null`; `activities = []` → `cpi/spi/eac/vac = null`, estado `NO_DATA` y semáforo `GRAY`), evitando confundir ausencia de datos con un índice `0`.',
+        '  - Se retorna `0` únicamente cuando tiene significado real en EVM: por ejemplo, avance real `0%` (`EV = 0`) con `AC > 0` produce `cpi = 0` (alerta `RED`), manteniendo `eac = null` y `vac = null` para evitar división por cero (`BAC / 0`).',
+      ].join('\n'),
     )
     .setVersion('1.0.0')
     .build();

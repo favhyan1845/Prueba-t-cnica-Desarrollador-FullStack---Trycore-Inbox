@@ -7,9 +7,10 @@ import {
 } from './formatters';
 
 describe('formatters', () => {
-  it('should format positive, negative, and null currency values', () => {
+  it('should format positive, negative, zero, and null currency values', () => {
     expect(formatCurrency(1234.5)).toBe('$1,234.50');
     expect(formatCurrency(-1500)).toBe('-$1,500.00');
+    expect(formatCurrency(0)).toBe('$0.00');
     expect(formatCurrency(null)).toBe('N/A');
   });
 
@@ -19,9 +20,10 @@ describe('formatters', () => {
     expect(formatCompactCurrency(2500000)).toBe('$2.5M');
   });
 
-  it('should format EVM indices to 4 decimals or N/A', () => {
+  it('should format EVM indices to 4 decimals (including meaningful 0) or N/A for null', () => {
     expect(formatIndex(0.947368)).toBe('0.9474');
     expect(formatIndex(1)).toBe('1.0000');
+    expect(formatIndex(0)).toBe('0.0000');
     expect(formatIndex(null)).toBe('N/A');
   });
 

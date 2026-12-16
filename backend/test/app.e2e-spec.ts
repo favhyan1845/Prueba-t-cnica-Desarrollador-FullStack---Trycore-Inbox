@@ -72,6 +72,88 @@ describe('Trycore EVM Microservices API (Integration)', () => {
     expect(swaggerRes.body.paths).toHaveProperty('/api/projects');
     expect(swaggerRes.body.paths).toHaveProperty('/api/projects/{projectId}/activities');
     expect(swaggerRes.body.paths).toHaveProperty('/api/activities/{id}');
+
+    const evmSchema = swaggerRes.body.components.schemas.EvmMetricsResponseDto.properties;
+    expect(evmSchema.cpi.nullable).toBe(true);
+    expect(evmSchema.spi.nullable).toBe(true);
+    expect(evmSchema.eac.nullable).toBe(true);
+    expect(evmSchema.vac.nullable).toBe(true);
+    expect(evmSchema.cpi.description).toContain('null');
+    expect(evmSchema.cpi.description).toContain('0');
+  });
+
+  it('should handle EVM edge cases consistently (null vs 0) across HTTP endpoints', async () => {
+    const projectRes = await request(gatewayApp.getHttpServer())
+      .post('/api/projects')
+      .send({ name: 'Proyecto Casos Borde EVM', description: 'Validación null vs 0' })
+      .expect(201);
+
+    const projectId: string = projectRes.body.id;
+
+    // 4A: AC = 0 -> cpi, eac, vac = null (NO_DATA / GRAY)
+    const zeroAcRes = await request(gatewayApp.getHttpServer())
+      .post(`/api/projects/${projectId}/activities`)
+      .send({
+        name: 'Sin costo real (AC = 0)',
+        bac: 5000,
+        plannedProgress: 20,
+        actualProgress: 10,
+        actualCost: 0,
+      })
+      .expect(201);
+    expect(zeroAcRes.body.evm).toMatchObject({
+      cpi: null,
+      spi: 0.5,
+      eac: null,
+      vac: null,
+      costStatus: 'NO_DATA',
+      cpiLight: 'GRAY',
+      spiLight: 'RED',
+    });
+
+    // 4B: PV = 0 -> spi = null (NO_DATA / GRAY)
+    const zeroPvRes = await request(gatewayApp.getHttpServer())
+      .post(`/api/projects/${projectId}/activities`)
+      .send({
+        name: 'Sin planificado (PV = 0)',
+        bac: 5000,
+        plannedProgress: 0,
+        actualProgress: 10,
+        actualCost: 400,
+      })
+      .expect(201);
+    expect(zeroPvRes.body.evm).toMatchObject({
+      pv: 0,
+      cpi: 1.25,
+      spi: null,
+      eac: 4000,
+      vac: 1000,
+      scheduleStatus: 'NO_DATA',
+      spiLight: 'GRAY',
+    });
+
+    // 4C: actualProgress = 0% con AC > 0 -> cpi = 0 significativo, pero eac/vac = null
+    const zeroProgressRes = await request(gatewayApp.getHttpServer())
+      .post(`/api/projects/${projectId}/activities`)
+      .send({
+        name: 'Avance 0% con gasto real',
+        bac: 5000,
+        plannedProgress: 20,
+        actualProgress: 0,
+        actualCost: 1000,
+      })
+      .expect(201);
+    expect(zeroProgressRes.body.evm).toMatchObject({
+      ev: 0,
+      cpi: 0,
+      spi: 0,
+      eac: null,
+      vac: null,
+      costStatus: 'OVER_BUDGET',
+      cpiLight: 'RED',
+    });
+
+    await request(gatewayApp.getHttpServer()).delete(`/api/projects/${projectId}`).expect(200);
   });
 
   it('should execute full Project & Activity CRUD lifecycle with Scenario 3 EVM calculations', async () => {

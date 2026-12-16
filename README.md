@@ -51,7 +51,9 @@ Por cada actividad se registran: **Nombre**, **BAC** (presupuesto planificado), 
 | **EAC** — Estimate at Completion | `BAC / CPI` | Costo total proyectado al finalizar (`null` si `CPI = 0` o `null`). |
 | **VAC** — Variance at Completion | `BAC − EAC` | Ahorro (`> 0`) o déficit (`< 0`) proyectado al cierre. |
 
-> **Consolidación por proyecto**: Los totales `BAC`, `PV`, `EV` y `AC` se suman entre todas las actividades antes de calcular `CPI`, `SPI`, `EAC` y `VAC` consolidados (nunca se promedian índices individuales). Todos los escenarios y casos borde están documentados en `docs/evm-manual-validation.md`.
+> **Consolidación por proyecto y convención `null` vs `0`**:
+> - **Sumatorias, nunca promedios**: Los totales `BAC`, `PV`, `EV` y `AC` se suman entre todas las actividades antes de calcular `CPI = ΣEV / ΣAC`, `SPI = ΣEV / ΣPV` y `EAC = ΣBAC / CPI` consolidados.
+> - **`null` vs `0` ante datos insuficientes**: Se retorna `null` cuando no hay datos suficientes (`AC = 0`, `PV = 0`, proyecto sin actividades o `EAC/VAC` con `CPI <= 0`) para no confundir ausencia de datos con un índice `0`. El valor `0` se reserva únicamente cuando tiene significado real en EVM (ej. `EV = 0` con `AC > 0` → `CPI = 0`). Esta convención está documentada en OpenAPI (`/api-docs`), cubierta por pruebas unitarias/E2E y reflejada en la UI (`N/A` + semáforo gris). Todos los escenarios están en `docs/evm-manual-validation.md`.
 
 ---
 
@@ -149,10 +151,13 @@ npm run build:web  # Exportación de bundle web estático
 
 ---
 
-## CI/CD, Vault y documentación adicional
+## CI/CD, Vault, variables de entorno y documentación adicional
 
-- **Pipelines CI/CD con HashiCorp Vault**: `Jenkinsfile` y `azure-pipelines.yml`.
-- **Registro de proceso con IA**: `AI_PROCESS.md`.
+- **Pipelines CI/CD**:
+  - **GitHub Actions**: `.github/workflows/ci.yml` (lint, pruebas unitarias con cobertura, pruebas E2E, compilación backend, typecheck/export Expo Web y validación Docker).
+  - **Azure DevOps y Jenkins con HashiCorp Vault**: `azure-pipelines.yml` y `Jenkinsfile`.
+- **Variables de entorno (sin secretos reales)**: `.env.example` (raíz), `.env.docker.example`, `backend/.env.example` y `frontend/.env.example`.
+- **Registro de proceso con IA**: `AI_PROCESS.md` (incluye evolución a microservicios independientes, justificación `null` vs `0` e integración productiva de Vault).
 - **Validación numérica manual EVM**: `docs/evm-manual-validation.md`.
 - **Planificación Jira (Epic, HUs y subtareas)**: `docs/jira-backlog.md`.
 

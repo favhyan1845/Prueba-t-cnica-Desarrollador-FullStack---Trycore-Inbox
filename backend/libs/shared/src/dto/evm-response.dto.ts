@@ -23,35 +23,48 @@ export class EvmMetricsResponseDto {
   @ApiProperty({
     example: 0.8,
     nullable: true,
-    description: 'Cost Performance Index (CPI = EV / AC)',
+    description:
+      'Cost Performance Index (CPI = EV / AC). Retorna null cuando AC = 0 o el proyecto no tiene actividades (datos insuficientes; evita confundir ausencia de datos con CPI = 0). Retorna 0 únicamente cuando EV = 0 y AC > 0 (gasto real sin avance).',
   })
   cpi!: number | null;
 
   @ApiProperty({
     example: 0.75,
     nullable: true,
-    description: 'Schedule Performance Index (SPI = EV / PV)',
+    description:
+      'Schedule Performance Index (SPI = EV / PV). Retorna null cuando PV = 0 o el proyecto no tiene actividades (sin trabajo planificado). Retorna 0 cuando EV = 0 y PV > 0.',
   })
   spi!: number | null;
 
   @ApiProperty({
     example: 25000,
     nullable: true,
-    description: 'Estimate at Completion (EAC = BAC / CPI)',
+    description:
+      'Estimate at Completion (EAC = BAC / CPI). Retorna null cuando CPI es null (AC = 0), cuando CPI = 0 (EV = 0 con AC > 0, división por cero) o cuando el proyecto no tiene actividades.',
   })
   eac!: number | null;
 
   @ApiProperty({
     example: -5000,
     nullable: true,
-    description: 'Variance at Completion (VAC = BAC - EAC)',
+    description: 'Variance at Completion (VAC = BAC - EAC). Retorna null cuando EAC es null.',
   })
   vac!: number | null;
 
-  @ApiProperty({ enum: CostStatus, example: CostStatus.OVER_BUDGET })
+  @ApiProperty({
+    enum: CostStatus,
+    example: CostStatus.OVER_BUDGET,
+    description:
+      'Estado de costos. NO_DATA cuando AC = 0 o el proyecto no tiene actividades (cpi = null).',
+  })
   costStatus!: CostStatus;
 
-  @ApiProperty({ enum: ScheduleStatus, example: ScheduleStatus.BEHIND_SCHEDULE })
+  @ApiProperty({
+    enum: ScheduleStatus,
+    example: ScheduleStatus.BEHIND_SCHEDULE,
+    description:
+      'Estado de cronograma. NO_DATA cuando PV = 0 o el proyecto no tiene actividades (spi = null).',
+  })
   scheduleStatus!: ScheduleStatus;
 
   @ApiProperty({ example: 'Sobre presupuesto (se gasta más de lo que se avanza)' })
@@ -60,10 +73,18 @@ export class EvmMetricsResponseDto {
   @ApiProperty({ example: 'Atrasado respecto al cronograma' })
   scheduleInterpretation!: string;
 
-  @ApiProperty({ enum: TrafficLightColor, example: TrafficLightColor.RED })
+  @ApiProperty({
+    enum: TrafficLightColor,
+    example: TrafficLightColor.RED,
+    description: 'Color del semáforo CPI (GRAY cuando cpi es null por falta de datos).',
+  })
   cpiLight!: TrafficLightColor;
 
-  @ApiProperty({ enum: TrafficLightColor, example: TrafficLightColor.RED })
+  @ApiProperty({
+    enum: TrafficLightColor,
+    example: TrafficLightColor.RED,
+    description: 'Color del semáforo SPI (GRAY cuando spi es null por falta de datos).',
+  })
   spiLight!: TrafficLightColor;
 }
 

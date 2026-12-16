@@ -62,6 +62,36 @@ continua con la fase 3
 inicia con la fase 4 y arregla el readme para que quede legible
 ```
 
+**Prompt #7 (Alineación con respuestas de evaluación técnica — 5 definiciones clave):**
+```text
+para el desarrollo que hice, con la prueba realice unas preguntas las cuales fueron constestadas y quiero que las tengas encuenta para el desarrollo
+
+1. ¿App móvil o dashboard web?
+Puedes usar React Native con Expo y presentarlo como dashboard web (Expo for Web). Lo importante es que el código esté en React Native, porque esa es la tecnología que estamos evaluando. No necesitas React.js puro. En el video muéstralo funcionando en web, en un emulador o en ambos.
+
+2. ¿Contenedores múltiples o monolito modular?
+Por el tiempo de entrega, un monolito modular desacoplado por dominios es válido. Lo que valoramos es que los dominios queden bien separados (proyectos, actividades, cálculo EVM). También queremos que en tu AI_PROCESS.md expliques cómo lo partirías en microservicios si el sistema creciera. Para correrlo basta con un docker-compose que levante la API y MongoDB.
+
+3. ¿CI/CD con GitHub Actions o GitLab CI y un .env.example?
+Sí, es aceptable. Un pipeline en GitHub Actions o GitLab CI que compile y corra las pruebas cumple el objetivo. Documenta las variables en un .env.example y no subas secretos reales al repositorio. Como plus, puedes explicar brevemente cómo integrarías Vault para gestionar esos secretos en un entorno real.
+
+4. ¿Null o 0 cuando no hay datos suficientes?
+No tenemos una convención impuesta: esa decisión es tuya y también es parte de lo que evaluamos. Te pedimos tres cosas:
+
+Que el comportamiento sea consistente.
+Que esté documentado en el contrato OpenAPI.
+Que esté cubierto por pruebas.
+Como referencia, ten en cuenta que en EVM un 0 sí tiene significado (por ejemplo, un CPI de 0 indicaría que no se ha generado valor). Piensa si devolver 0 podría llevar a una mala lectura del indicador. Cuéntanos en tu documento de proceso qué decidiste y por qué.
+
+5. ¿CPI, SPI y EAC consolidados se calculan con sumatorias o como promedio?
+Con sumatorias, no con promedios. Primero sumas PV, EV, AC y BAC de todas las actividades del proyecto, y con esos totales calculas los indicadores consolidados:
+
+CPI = ΣEV / ΣAC
+SPI = ΣEV / ΣPV
+EAC = ΣBAC / CPI consolidado
+Promediar los índices de cada actividad daría el mismo peso a una actividad pequeña que a una grande, y el resultado no reflejaría la realidad del proyecto.
+```
+
 ---
 
 ## 3. Cómo aprendí EVM y validación manual antes de codificar
@@ -115,8 +145,47 @@ Los casos numéricos completos calculados manualmente están documentados en `do
 
 - **Monorepo NestJS con API Gateway HTTP + Microservicio de Dominio EVM por TCP (`backend/apps/api-gateway`, `backend/apps/evm-service`, `backend/libs/shared`)**:
   - Se separó la exposición REST, validación de DTOs (`ValidationPipe`), documentación OpenAPI (`/api-docs`) y mapeo de errores HTTP en un **API Gateway**, desacoplado de la persistencia MongoDB (Mongoose) y del cálculo EVM en el **EVM Microservice** vía `Transport.TCP`.
-  - Dentro de `evm-service`, el motor matemático `EvmCalculatorService` quedó completamente aislado de Mongoose y de los controladores RPC para poder probarlo como lógica pura determinista.
+  - Dentro de `evm-service`, los tres dominios quedaron claramente separados (`projects/`, `activities/`, `evm/`), manteniendo el motor matemático `EvmCalculatorService` completamente aislado de Mongoose y de los controladores RPC para poder probarlo como lógica pura determinista.
   - Se centralizaron contratos, DTOs, constantes y mensajes de interpretación en `@app/shared` para evitar duplicación y números/strings mágicos.
+  - En el frontend, la aplicación está construida en **React Native + Expo** (`frontend/`), ejecutándose tanto en navegador mediante **Expo for Web** (`react-native-web`) como en dispositivos/emuladores vía Expo Go.
+
+### 5.1 Cómo partiría el sistema en microservicios independientes si creciera
+
+Actualmente `api-gateway` y `evm-service` ya están desacoplados por red (TCP), y dentro de `evm-service` los dominios (`projects`, `activities`, `evm`) no comparten acoplamiento interno. Si el sistema creciera en tráfico, equipos o requerimientos (portafolios con miles de actividades, histórico de curvas S o auditoría financiera), la evolución natural sería:
+
+1. **Separar en 3 microservicios desplegables con bases de datos independientes (Database-per-Service)**:
+   - **`projects-service`**: Dueño del ciclo de vida de proyectos, metadatos, portafolios y permisos (su propia BD).
+   - **`activities-service`**: Dueño de la gestión de actividades, presupuestos (`BAC`), avances y costos reales (`AC`).
+   - **`evm-engine-service`**: Servicio dedicado al cálculo de métricas EVM, snapshots históricos (curva S semanal/mensual) y proyecciones consolidadas (CQRS / vistas materializadas).
+2. **Comunicación asíncrona orientada a eventos (Kafka o RabbitMQ)**:
+   - Cuando `activities-service` crea, modifica o elimina una actividad, publica eventos de dominio (`ActivityCreated`, `ActivityUpdated`, `ActivityDeleted`) usando el patrón **Transactional Outbox**.
+   - `evm-engine-service` consume esos eventos de forma idempotente, recalcula las sumatorias consolidadas (`ΣBAC`, `ΣPV`, `ΣEV`, `ΣAC`) y actualiza el resumen materializado del proyecto sin bloquear la escritura.
+   - Si se elimina un proyecto en `projects-service`, un evento `ProjectDeleted` dispara la limpieza en cascada asíncrona (o coordinación vía Saga).
+3. **API Gateway / BFF**: Mantiene el contrato unificado hacia React Native, realiza composición de respuestas cuando se requiera lectura síncrona y agrega *rate limiting*, *circuit breakers* y autenticación JWT/OAuth2.
+
+### 5.2 Decisión de diseño: `null` vs `0` ante datos insuficientes en EVM
+
+Se decidió devolver **`null`** (y nunca `0`) cuando no existen datos suficientes para calcular un indicador, reservando el valor **`0`** exclusivamente para los casos en los que `0` tiene significado matemático y de negocio en EVM:
+
+- **Cuándo retorna `null`**:
+  - `AC = 0` → `cpi = null`, `eac = null`, `vac = null` (estado `NO_DATA`, semáforo `GRAY`: *"Sin costo real registrado (AC = 0)"*).
+  - `PV = 0` → `spi = null` (estado `NO_DATA`, semáforo `GRAY`: *"Sin avance planificado (PV = 0)"*).
+  - Proyecto sin actividades (`activities = []`) → totales monetarios en `0`, pero `cpi = null`, `spi = null`, `eac = null`, `vac = null` (estado `NO_DATA`, semáforo `GRAY`).
+  - Avance real `0%` (`EV = 0`) con `AC > 0` → `cpi = 0` es válido, pero `EAC = BAC / CPI` dividiría por cero; por ello `eac = null` y `vac = null` (evitando `Infinity`).
+- **Cuándo retorna `0` con significado real**:
+  - Avance real `0%` (`EV = 0`) con `AC > 0` → `cpi = 0` (alerta `RED` / `OVER_BUDGET`: se gastó presupuesto sin generar valor). Devolver `0` cuando `AC = 0` habría sido engañoso porque llevaría al líder de proyecto a interpretar una crisis de sobrecosto cuando simplemente aún no se han registrado gastos.
+- **Consistencia verificada en toda la pila**:
+  - **Contrato OpenAPI (`backend/libs/shared/src/dto/evm-response.dto.ts` y `app.setup.ts`)**: Propiedades marcadas con `nullable: true` y descripción explícita de las reglas `null` vs `0`.
+  - **Pruebas unitarias y E2E**: Cubierto en `evm-calculator.service.spec.ts` (Casos 4A–4D) y vía HTTP + validación de esquema Swagger en `backend/test/app.e2e-spec.ts`.
+  - **Frontend React Native**: `formatIndex(null)` / `formatCurrency(null)` muestran `N/A` con badge `GRAY` ("Sin datos"), mientras `0` se muestra como `0.0000` / `$0.00` con alerta `RED` cuando corresponde.
+
+### 5.3 Gestión de secretos con HashiCorp Vault en un entorno productivo real
+
+El repositorio incluye las plantillas sin secretos reales (`.env.example`, `.env.docker.example`, `backend/.env.example`, `frontend/.env.example`), un servidor Vault local en `docker-compose.yml` con `infra/vault/seed-secrets.sh` y pipelines en GitHub Actions (`.github/workflows/ci.yml`), Azure DevOps (`azure-pipelines.yml`) y Jenkins (`Jenkinsfile`). En un entorno productivo real integraría Vault así:
+
+1. **Autenticación sin credenciales estáticas**: En Kubernetes/VMs cloud usaría **Kubernetes Auth** o **IAM Auth**; en CI/CD usaría **OIDC / JWT Auth** (o AppRole con `role_id`/`secret_id` rotados) en lugar de un `VAULT_TOKEN` estático.
+2. **Secretos dinámicos para MongoDB (Database Secrets Engine)**: En lugar de guardar una `MONGODB_URI` estática, Vault generaría credenciales temporales en MongoDB con TTL limitado y renovación/rotación automática por instancia.
+3. **Inyección en runtime (Vault Agent / CSI Provider)**: Un sidecar o *CSI driver* montaría los secretos en memoria (`tmpfs`, nunca en Git ni en capas Docker) con políticas de mínimo privilegio por servicio.
 
 ---
 
