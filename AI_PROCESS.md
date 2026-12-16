@@ -1,0 +1,84 @@
+# AI_PROCESS.md — Registro de Proceso con IA
+
+Este documento registra de manera cronológica y honesta el uso de herramientas de Inteligencia Artificial durante el desarrollo de la prueba técnica para **Trycore Colombia** (Sistema de Gestión de Proyectos y Cálculo de Valor Ganado — EVM).
+
+---
+
+## 1. Herramientas de IA utilizadas y justificación
+
+- **Cline (agente de codificación en VS Code)**: Elegido porque permite trabajar directamente sobre el workspace del repositorio, leer archivos de contexto (`README.md`, documento de la prueba técnica), verificar comandos de terminal (`git`, `node`, pruebas) y mantener trazabilidad paso a paso de los cambios por fase.
+
+*(Se actualizará esta sección si se incorporan otras herramientas durante las Fases 1–4.)*
+
+---
+
+## 2. Registro cronológico de prompts (textuales)
+
+> Regla: Todos los prompts se copian textualmente y en orden cronológico, sin resumir ni parafrasear.
+
+### Fase 0 — Preparación
+
+**Prompt #1 (Inicio de Fase 0 — lectura de README, Gitflow, commits y documento de explicación privado):**
+```text
+quiero que leas el readme y ejecutes la fase 0, cuando la crees con el paso a paso de lo que se debe realizar, ve cargando commits y un documento de explicacion el cual no debe cargarse se usaria .gitignore
+```
+
+*(Los prompts de las Fases 1, 2, 3 y 4 se agregarán textualmente aquí a medida que se ejecuten.)*
+
+---
+
+## 3. Cómo aprendí EVM y validación manual antes de codificar
+
+### 3.1 Concepto central del Valor Ganado (PMI)
+Medir por separado cuánto tiempo ha pasado o cuánto dinero se ha gastado no indica la salud real de un proyecto. El **Valor Ganado (EVM)** conecta tres dimensiones en una misma unidad monetaria a la fecha de corte:
+1. **PV (Planned Value / Valor Planificado)**: Cuánto trabajo *debería* haberse completado en dinero según el cronograma (`% planificado × BAC`).
+2. **EV (Earned Value / Valor Ganado)**: Cuánto trabajo *realmente* se completó expresado en presupuesto original (`% completado × BAC`).
+3. **AC (Actual Cost / Costo Real)**: Cuánto dinero *realmente* se gastó para lograr ese avance.
+
+### 3.2 Fórmulas estudiadas e interpretación
+
+| Indicador | Fórmula | Interpretación |
+|---|---|---|
+| **PV** | `% planificado × BAC` | Presupuesto asignado al trabajo programado hasta la fecha de corte. |
+| **EV** | `% completado × BAC` | Valor presupuestado del trabajo realmente ejecutado. |
+| **CV** | `EV − AC` | Variación de costo. `> 0` bajo presupuesto (favorable), `< 0` sobre presupuesto (desfavorable). |
+| **SV** | `EV − PV` | Variación de cronograma. `> 0` adelantado (favorable), `< 0` atrasado (desfavorable). |
+| **CPI** | `EV / AC` | Eficiencia de costos. `> 1` rinde más de $1 por cada $1 gastado; `< 1` sobrecosto. |
+| **SPI** | `EV / PV` | Eficiencia de cronograma. `> 1` adelantado; `< 1` atrasado. |
+| **EAC** | `BAC / CPI` | Estimación a la conclusión manteniendo el desempeño actual de costos. |
+| **VAC** | `BAC − EAC` | Variación proyectada al finalizar. `> 0` ahorro esperado; `< 0` déficit esperado. |
+
+### 3.3 Hallazgos clave validados antes de escribir código
+1. **Regla de consolidación por proyecto**: Los índices `CPI` y `SPI` del proyecto **no** se calculan promediando los `CPI`/`SPI` de las actividades. Primero se suman `BAC`, `PV`, `EV` y `AC` de todas las actividades, y sobre esos totales consolidados se aplican las fórmulas. (Validado en el Escenario 3 de `docs/evm-manual-validation.md`: el promedio simple daría `CPI = 1.0074` simulando ahorro, cuando el `CPI` real consolidado es `0.9474`, indicando sobrecosto de `$1,500`).
+2. **Casos borde críticos detectados**:
+   - `AC = 0`: `EV / AC` produce división por cero (`CPI = null`), por lo que `EAC` y `VAC` tampoco son calculables.
+   - `PV = 0`: `EV / PV` produce división por cero (`SPI = null`).
+   - `% completado = 0` con `AC > 0`: `EV = 0`, por lo que `CPI = 0`. Aunque `CPI` sí es `0`, calcular `EAC = BAC / CPI` dividiría por cero (`Infinity`); en ese caso `EAC` y `VAC` deben retornarse como `null` con interpretación explícita.
+   - Proyecto sin actividades: totales en `0` e índices en `null` con estado `"Sin actividades"`.
+
+Los casos numéricos completos calculados manualmente están documentados en `docs/evm-manual-validation.md`.
+
+---
+
+## 4. Decisiones donde no seguí la sugerencia de la IA
+
+*(Pendiente — se documentarán al menos dos decisiones reales durante las Fases 1–4, explicando qué propuso la IA, por qué se tomó otro camino y cómo se verificaron los resultados.)*
+
+---
+
+## 5. Decisión de arquitectura tomada de forma independiente
+
+*(Pendiente — se documentará durante las Fases 1–3.)*
+
+---
+
+## 6. Verificación de cálculos y pruebas
+
+- **Fase 0**: Se verificaron manualmente 4 escenarios numéricos (saludable, crítico, multi-actividad mixto y casos borde) y se contrastaron aritméticamente mediante cálculo independiente en `docs/evm-manual-validation.md`.
+- **Fases 1–4**: *(Pendiente — pruebas unitarias con cobertura ≥ 80% sobre lógica EVM y pruebas de integración por endpoint).*
+
+---
+
+## 7. Reflexión honesta
+
+*(Pendiente — se completará al cierre de la Fase 4.)*
