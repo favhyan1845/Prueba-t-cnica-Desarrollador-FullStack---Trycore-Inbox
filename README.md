@@ -1,48 +1,158 @@
-# Prueba-t-cnica-Desarrollador-FullStack---Trycore-Inbox
+# Trycore EVM — Gestión de Proyectos y Valor Ganado (PMI)
 
-Prueba técnica para el cargo de Ingeniero de Desarrollo en Trycore Colombia. Consiste en desarrollar una aplicación fullstack que permita a los líderes de proyecto gestionar actividades y conocer en tiempo real la salud de sus proyectos en cuanto a cronograma y presupuesto, aplicando la metodología de Valor Ganado (EVM) del PMI.
+Aplicación fullstack diseñada para la prueba técnica de **Ingeniero de Desarrollo en Trycore Colombia**. Permite a los líderes de proyecto gestionar proyectos y actividades y diagnosticar en tiempo real su salud en **cronograma** y **presupuesto** aplicando la metodología **Earned Value Management (EVM)** del PMI.
 
-El backend debe ser una API REST con arquitectura de microservicios, desarrollada en NestJS + TypeScript (o C#) con MongoDB, que calcule los indicadores EVM (PV, EV, CV, SV, CPI, SPI, EAC y VAC) por actividad y consolidados por proyecto, incluyendo su interpretación (bajo/sobre presupuesto, adelantado/atrasado).
+---
 
-El frontend es una app en React Native con un dashboard que muestre las actividades, los indicadores calculados, el estado visual de CPI y SPI, y una gráfica comparativa de PV, EV y AC.
+## Tabla de contenido
 
-Estándares obligatorios: pruebas unitarias (cobertura mínima del 80% en la lógica de negocio) y de integración, código limpio, Gitflow estricto con Pull Requests, documentación OpenAPI/Swagger, contenedores Docker, pipeline CI/CD (Azure DevOps o Jenkins con Vault) y gestión de tareas en Jira.
+1. [Arquitectura de la solución](#arquitectura-de-la-solución)
+2. [Metodología EVM e indicadores](#metodología-evm-e-indicadores)
+3. [Requisitos previos](#requisitos-previos)
+4. [Opción 1: Ejecución con Docker Compose (recomendada)](#opción-1-ejecución-con-docker-compose-recomendada)
+5. [Opción 2: Ejecución local (sin Docker)](#opción-2-ejecución-local-sin-docker)
+6. [Script de inicialización de base de datos](#script-de-inicialización-de-base-de-datos)
+7. [Pruebas y calidad de código](#pruebas-y-calidad-de-código)
+8. [CI/CD, Vault y documentación adicional](#cicd-vault-y-documentación-adicional)
 
-Entregables: repositorio en GitHub/GitLab, documento AI_PROCESS.md con todos los prompts usados y reflexiones honestas, y un video de máximo 10 minutos explicando EVM con palabras propias.
+---
 
-La evaluación prioriza la comprensión real sobre el código: buscan un ingeniero que use la IA para pensar mejor, no para evitar pensar.
+## Arquitectura de la solución
 
-📋 Plan de Trabajo — Prueba Técnica Trycore Colombia
-🎯 Objetivo
-Construir una aplicación fullstack para gestión de proyectos y cálculo de indicadores Valor Ganado (EVM), demostrando comprensión real, código limpio y uso responsable de la IA.
+El repositorio está organizado con separación de responsabilidades y comunicación entre microservicios:
 
-🗓️ Fase 0 — Preparación (Día 1, mañana)
-Confirmar recepción del documento y resolver dudas iniciales.
-Configurar repositorio (GitHub/GitLab) con Gitflow: main, develop, feature/*, release/*.
-Configurar proyecto Jira con historias de usuario y subtareas.
-Inicializar AI_PROCESS.md y registrar todos los prompts desde el inicio (no después).
-Estudio de EVM: aprender fórmulas (PV, EV, CV, SV, CPI, SPI, EAC, VAC) y validarlas con casos numéricos manuales antes de codificar.
-🏗️ Fase 1 — Backend (Día 1–2)
-Crear microservicio de proyectos y actividades (NestJS + TypeScript).
-Modelar esquemas en MongoDB (Mongoose).
-Implementar servicio de cálculo EVM aislado de los controladores.
-Manejar casos borde: AC = 0, PV = 0, sin actividades, avance = 0.
-Documentar API con OpenAPI/Swagger (/api-docs).
-Pruebas unitarias (≥80% cobertura en lógica de negocio) + test de integración por endpoint.
-🎨 Fase 2 — Frontend (Día 2–3)
-App React Native: CRUD de actividades.
-Dashboard con tabla de indicadores, consolidados del proyecto.
-Semáforo visual de CPI/SPI (verde/amarillo/rojo).
-Gráfica comparativa PV–EV–AC por actividad.
-🚀 Fase 3 — Infraestructura y calidad (Día 3–4)
-Dockerizar backend, frontend y base de datos (docker-compose).
-Pipeline CI/CD en Azure DevOps o Jenkins, secretos en Vault.
-Linter configurado y commit final desde rama release/* hacia main vía PR.
-📝 Fase 4 — Entregables finales (Día 4–5)
-README.md: instrucciones de instalación, ejecución y script de BD.
-Completar AI_PROCESS.md (prompts, decisiones, verificaciones, reflexión).
-Grabar video (máx. 10 min): explicar EVM, arquitectura, decisión difícil y demo con 1 proyecto + 3 actividades.
-✅ Criterios de éxito
-Comprensión demostrada (video + documento pesan más que el código).
-Historial de commits limpio e imperativo.
-Números EVM verificados contra cálculos manuales.
+- **`backend/apps/api-gateway`** (NestJS + TypeScript):
+  - Expone la API REST bajo `/api` (`Health`, `Projects`, `Activities`).
+  - Valida DTOs con `class-validator`, mapea errores RPC a HTTP (`400`, `404`, `500`) y publica la especificación **OpenAPI / Swagger** en `/api-docs` y `/swagger-ui`.
+  - Se comunica por **TCP (`@nestjs/microservices`)** con el microservicio de dominio.
+- **`backend/apps/evm-service`** (NestJS + TypeScript + Mongoose):
+  - Persiste proyectos y actividades en **MongoDB**.
+  - Aísla la lógica matemática en `EvmCalculatorService` (sin acoplamiento a controladores ni base de datos).
+- **`backend/libs/shared`**: Contratos TypeScript, DTOs y constantes compartidas (`@app/shared`).
+- **`frontend/`** (React Native + TypeScript + Expo + React Native Web):
+  - CRUD completo de proyectos y actividades.
+  - Dashboard EVM con semáforo visual de **CPI** y **SPI**, tarjetas consolidadas, tabla de indicadores y gráfica comparativa **PV vs EV vs AC** por actividad (`react-native-svg`).
+- **`infra/`**: Script de inicialización de MongoDB (`infra/mongo/init-db.js`) y script semilla de HashiCorp Vault (`infra/vault/seed-secrets.sh`).
+
+---
+
+## Metodología EVM e indicadores
+
+Por cada actividad se registran: **Nombre**, **BAC** (presupuesto planificado), **% avance planificado**, **% avance real completado** y **AC** (costo real incurrido).
+
+| Indicador | Fórmula | Interpretación |
+|---|---|---|
+| **PV** — Planned Value | `% planificado × BAC` | Valor del trabajo que debía completarse a la fecha de corte. |
+| **EV** — Earned Value | `% completado × BAC` | Valor presupuestado del trabajo realmente ejecutado. |
+| **CV** — Cost Variance | `EV − AC` | `> 0` bajo presupuesto · `< 0` sobre presupuesto. |
+| **SV** — Schedule Variance | `EV − PV` | `> 0` adelantado · `< 0` atrasado. |
+| **CPI** — Cost Performance Index | `EV / AC` | `> 1` eficiencia de costos · `< 1` sobrecosto (`null` si `AC = 0`). |
+| **SPI** — Schedule Performance Index | `EV / PV` | `> 1` adelantado · `< 1` atrasado (`null` si `PV = 0`). |
+| **EAC** — Estimate at Completion | `BAC / CPI` | Costo total proyectado al finalizar (`null` si `CPI = 0` o `null`). |
+| **VAC** — Variance at Completion | `BAC − EAC` | Ahorro (`> 0`) o déficit (`< 0`) proyectado al cierre. |
+
+> **Consolidación por proyecto**: Los totales `BAC`, `PV`, `EV` y `AC` se suman entre todas las actividades antes de calcular `CPI`, `SPI`, `EAC` y `VAC` consolidados (nunca se promedian índices individuales). Todos los escenarios y casos borde están documentados en `docs/evm-manual-validation.md`.
+
+---
+
+## Requisitos previos
+
+- **Con Docker**: Docker Engine y Docker Compose v2+.
+- **Sin Docker (desarrollo local)**:
+  - Node.js `>= 22` y npm `>= 10`
+  - MongoDB `7.x` (y `mongosh` para ejecutar el script de inicialización)
+  - Expo Go en móvil (opcional para probar iOS/Android)
+
+---
+
+## Opción 1: Ejecución con Docker Compose (recomendada)
+
+1. *(Opcional)* Si deseas personalizar variables, copia la plantilla `.env.docker.example` a `.env`:
+   ```bash
+   cp .env.docker.example .env
+   ```
+2. Construye y levanta los 5 servicios (`mongodb`, `vault`, `evm-service`, `api-gateway`, `frontend`):
+   ```bash
+   docker compose up -d --build
+   ```
+3. *(Opcional)* Carga los secretos de ejemplo en HashiCorp Vault:
+   ```bash
+   VAULT_ADDR=http://127.0.0.1:8200 VAULT_TOKEN=trycore-local-dev-token ./infra/vault/seed-secrets.sh
+   ```
+4. Accesos disponibles:
+   - **Frontend Dashboard (React Native Web)**: `http://localhost:8081`
+   - **API REST**: `http://localhost:3000/api` (healthcheck: `http://localhost:3000/api/health`)
+   - **Documentación OpenAPI / Swagger**: `http://localhost:3000/api-docs` (o `/swagger-ui`)
+   - **HashiCorp Vault UI**: `http://localhost:8200`
+   - **MongoDB**: `mongodb://localhost:27017/trycore_evm`
+5. Para detener y limpiar volúmenes:
+   ```bash
+   docker compose down -v
+   ```
+
+---
+
+## Opción 2: Ejecución local (sin Docker)
+
+### 1. Inicializar MongoDB
+Asegúrate de tener MongoDB corriendo en `localhost:27017` y ejecuta el script de inicialización:
+```bash
+mongosh mongodb://localhost:27017/trycore_evm infra/mongo/init-db.js
+```
+
+### 2. Iniciar el Backend (API Gateway + EVM Microservice)
+```bash
+cd backend
+cp .env.example .env
+npm install
+npm run start:dev
+```
+Esto inicia en paralelo `evm-service` (TCP `4001`) y `api-gateway` (HTTP `3000`, Swagger en `/api-docs`).
+
+### 3. Iniciar el Frontend (React Native + Expo)
+```bash
+cd frontend
+cp .env.example .env
+npm install
+npm run web      # Navegador web (Expo Web)
+# o npm start    # Expo Go (Android / iOS)
+```
+
+---
+
+## Script de inicialización de base de datos
+
+El archivo `infra/mongo/init-db.js` se ejecuta automáticamente al iniciar el contenedor `mongodb` por primera vez (y puede ejecutarse manualmente con `mongosh`):
+- Crea las colecciones `projects` y `activities`.
+- Crea el índice `{ projectId: 1 }` en `activities`.
+- Si `projects` está vacío, inserta de manera idempotente el proyecto demo **`Plataforma Trycore EVM — Demo`** con **3 actividades** validadas manualmente (`BAC = 40,000`, `PV = 30,000`, `EV = 27,000`, `AC = 28,500`, `CPI = 0.9474`, `SPI = 0.9000`, `EAC = 42,222.22`, `VAC = -2,222.22`).
+
+---
+
+## Pruebas y calidad de código
+
+### Backend (`cd backend`)
+```bash
+npm run lint       # ESLint + Prettier
+npm run build      # Compila api-gateway y evm-service
+npm run test:cov   # Pruebas unitarias y cobertura sobre lógica de negocio (≥80%)
+npm run test:e2e   # Pruebas de integración por endpoint con MongoMemoryServer
+```
+
+### Frontend (`cd frontend`)
+```bash
+npm run lint       # ESLint + Prettier
+npm run typecheck  # Verificación estricta de TypeScript
+npm run test:cov   # Pruebas unitarias (cliente API, validadores, formateadores, gráfica)
+npm run build:web  # Exportación de bundle web estático
+```
+
+---
+
+## CI/CD, Vault y documentación adicional
+
+- **Pipelines CI/CD con HashiCorp Vault**: `Jenkinsfile` y `azure-pipelines.yml`.
+- **Registro de proceso con IA**: `AI_PROCESS.md`.
+- **Validación numérica manual EVM**: `docs/evm-manual-validation.md`.
+- **Planificación Jira (Epic, HUs y subtareas)**: `docs/jira-backlog.md`.
+
