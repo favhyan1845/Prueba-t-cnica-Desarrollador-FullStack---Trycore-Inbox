@@ -55,7 +55,12 @@ continuemos con la fase 2
 continua con la fase 3
 ```
 
-*(Los prompts de la Fase 4 se agregarán textualmente aquí a medida que se ejecuten.)*
+### Fase 4 — Entregables Finales
+
+**Prompt #6 (Inicio de Fase 4 — README legible y cierre de entregables):**
+```text
+inicia con la fase 4 y arregla el readme para que quede legible
+```
 
 ---
 
@@ -94,7 +99,15 @@ Los casos numéricos completos calculados manualmente están documentados en `do
 
 ## 4. Decisiones donde no seguí la sugerencia de la IA
 
-*(Pendiente — se documentarán al menos dos decisiones reales durante las Fases 1–4, explicando qué propuso la IA, por qué se tomó otro camino y cómo se verificaron los resultados.)*
+1. **Cálculo de `EAC` con precisión sin redondear (`rawCpi`) y bloqueo de `CPI = 0` (`avance = 0%`, `AC > 0`)**:
+   - **Qué surgió inicialmente**: Redondear `CPI` a 4 decimales en el flujo principal y utilizar ese valor ya redondeado para calcular `EAC = BAC / CPI`, protegiendo únicamente la división por cero cuando `AC = 0`.
+   - **Por qué tomé un camino diferente**: Al contrastar contra los cálculos manuales de `docs/evm-manual-validation.md`, dividir `20000 / 0.6667` daba `$29,998.50` en lugar de `$30,000.00`. Además, si `% completado = 0` con `AC > 0`, `CPI` es `0` válido, pero `EAC = BAC / 0` producía `Infinity`. Por ello se mantuvo `rawCpi` sin redondear para `EAC`/`VAC` y se devolvió `null` cuando `CPI <= 0`.
+   - **Verificación**: Se validaron ambos casos en `evm-calculator.service.spec.ts` (Escenario 2 y Caso Borde 4C) y en el test de integración E2E.
+
+2. **Contenerización del Frontend React Native mediante `expo export --platform web` + Nginx en lugar de servidor de desarrollo Metro**:
+   - **Qué surgió inicialmente**: Levantar `npx expo start --web` directamente dentro del contenedor Docker de `frontend`.
+   - **Por qué tomé un camino diferente**: Un servidor Metro en Docker consume mucha memoria, recompila bajo demanda en el arranque y expone artefactos de desarrollo. Se implementó un `Dockerfile` multi-stage que genera el bundle estático con `expo export --platform web` y lo sirve con `nginx:1.27-alpine` en el puerto `8081` (dejando `expo start` disponible para desarrollo móvil local con Expo Go).
+   - **Verificación**: Se construyó y levantó el stack completo con `docker compose up -d --wait`, confirmando respuesta `200 OK` en `http://localhost:8081` y consumo real contra `http://localhost:3000/api`.
 
 ---
 
@@ -125,4 +138,8 @@ Los casos numéricos completos calculados manualmente están documentados en `do
 
 ## 7. Reflexión honesta
 
-*(Pendiente — se completará al cierre de la Fase 4.)*
+- **Qué funcionó bien**: Dedicar la Fase 0 a validar manualmente las fórmulas EVM en papel (`docs/evm-manual-validation.md`) antes de escribir código permitió detectar a tiempo dos errores comunes: promediar los índices `CPI`/`SPI` de actividades en lugar de consolidar totales, y el caso borde de `EAC = BAC / 0` cuando el avance real es `0%` con costo incurrido. Asimismo, probar el stack real con `docker compose up` detectó que NestJS monorepo compilaba en `dist/apps/<app>/apps/<app>/src/main.js`, evitando un fallo en entrega.
+- **Qué haría diferente si repitiera el ejercicio**:
+  1. Agregaría pruebas de renderizado de componentes React Native con `@testing-library/react-native` para complementar las pruebas unitarias de lógica pura del frontend (`api.client`, `validators`, `formatters`, `chart-math`).
+  2. Configuraría desde el inicio la estructura de `outDir`/`webpack` en `nest-cli.json` para obtener rutas de salida planas en producción.
+  3. Integraría lectura dinámica de secretos desde Vault directamente en el arranque de los contenedores en runtime (por ejemplo mediante Vault Agent) además del pipeline CI/CD.
