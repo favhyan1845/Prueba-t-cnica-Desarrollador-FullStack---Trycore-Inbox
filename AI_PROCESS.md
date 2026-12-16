@@ -48,7 +48,14 @@ inicia realizando la fase 1
 continuemos con la fase 2
 ```
 
-*(Los prompts de las Fases 3 y 4 se agregarán textualmente aquí a medida que se ejecuten.)*
+### Fase 3 — Infraestructura y Calidad
+
+**Prompt #5 (Inicio de implementación de Fase 3 — Docker, MongoDB init, CI/CD con Vault):**
+```text
+continua con la fase 3
+```
+
+*(Los prompts de la Fase 4 se agregarán textualmente aquí a medida que se ejecuten.)*
 
 ---
 
@@ -110,6 +117,9 @@ Los casos numéricos completos calculados manualmente están documentados en `do
 - **Fase 2**:
   - Pruebas unitarias (`frontend` — `npm run test:cov`): 4 suites, 13 pruebas pasando (`api.client`, `validators`, `formatters`, `chart-math`, cobertura 88.49%).
   - Calidad y empaquetado: `npm run lint`, `npm run typecheck` (`tsc --noEmit`) y `npm run build:web` (`expo export --platform web`, 235 módulos) sin errores.
+- **Fase 3**:
+  - Validación de `docker-compose.yml` (`docker compose config --quiet`), construcción multi-stage de imágenes (`evm-service`, `api-gateway`, `frontend`) y prueba en vivo de los 5 contenedores (`mongodb` + `infra/mongo/init-db.js`, `vault` + `infra/vault/seed-secrets.sh`, `evm-service`, `api-gateway`, `frontend`).
+  - Se verificó en vivo que `/api/projects` retorna el proyecto demo sembrado automáticamente con `BAC=40000`, `CPI=0.9474`, `SPI=0.9` y `EAC=42222.22`.
 
 ---
 
