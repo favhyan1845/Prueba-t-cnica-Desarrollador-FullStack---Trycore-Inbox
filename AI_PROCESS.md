@@ -41,7 +41,14 @@ SUB-02.3: Escribir pruebas unitarias cubriendo todos los escenarios validados ma
 inicia realizando la fase 1
 ```
 
-*(Los prompts de las Fases 2, 3 y 4 se agregarán textualmente aquí a medida que se ejecuten.)*
+### Fase 2 — Frontend
+
+**Prompt #4 (Inicio de implementación de Fase 2 — React Native Dashboard EVM):**
+```text
+continuemos con la fase 2
+```
+
+*(Los prompts de las Fases 3 y 4 se agregarán textualmente aquí a medida que se ejecuten.)*
 
 ---
 
@@ -100,6 +107,9 @@ Los casos numéricos completos calculados manualmente están documentados en `do
   - Pruebas unitarias (`npm run test:cov`): 4 suites, 26 pruebas pasando, cobertura > 95% sobre lógica de negocio (`EvmCalculatorService` con 100% de sentencias/funciones/líneas).
   - Pruebas de integración (`npm run test:e2e`): `MongoMemoryServer` + microservicio TCP real + `api-gateway` HTTP validando `/api/health`, `/api-docs-json`, CRUD completo de proyectos y actividades, cálculo consolidado de 3 actividades, cascada de eliminación y errores `400`/`404`.
   - Calidad estática: `npm run lint` (ESLint + Prettier) y `npm run build` sin errores.
+- **Fase 2**:
+  - Pruebas unitarias (`frontend` — `npm run test:cov`): 4 suites, 13 pruebas pasando (`api.client`, `validators`, `formatters`, `chart-math`, cobertura 88.49%).
+  - Calidad y empaquetado: `npm run lint`, `npm run typecheck` (`tsc --noEmit`) y `npm run build:web` (`expo export --platform web`, 235 módulos) sin errores.
 
 ---
 
